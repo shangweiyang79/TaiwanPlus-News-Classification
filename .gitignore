@@ -1,0 +1,41 @@
+# ---- Secrets ----
+.env
+*.key
+
+# ---- Proprietary data (NEVER commit real TaiwanPlus data) ----
+# Ignore everything in data/ EXCEPT the synthetic faker sample.
+data/*
+!data/sample_news.csv
+# defensive: explicit real-data patterns
+*.xlsx
+*.bak.xlsx
+data/splits/
+
+# ---- Model artifacts (large; trained on proprietary data) ----
+models/
+
+# ---- Pipeline outputs (contain real titles) ----
+# Keep only the aggregate figures (no real titles).
+results/*
+!results/figures/
+results/figures/*
+!results/figures/*.png
+scripts/diagnosis_output/
+
+# ---- Notebook checkpoints ----
+.ipynb_checkpoints/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ---- OS / editor / tooling ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/

@@ -1,0 +1,18 @@
+# Local inference / cascade / label-cleaning (CPU is fine).
+# For training, see news_classification_model.ipynb (Colab GPU).
+#
+# torch CPU wheel:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+torch
+transformers
+google-genai
+python-dotenv
+scikit-learn
+pandas
+numpy
+tqdm
+openpyxl
+matplotlib
+seaborn
+faker
