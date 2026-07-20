@@ -70,7 +70,7 @@ def main() -> None:
     p.add_argument("--threshold", type=float, default=0.80,
                    help="route rows below this DistilBERT confidence to Gemini "
                         "(default 0.80 = best accuracy; 0.70 = cheaper)")
-    p.add_argument("--model", default="gemini-2.5-flash")
+    p.add_argument("--model", default="gemini-3.5-flash")
     p.add_argument("--shots", type=int, default=5)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--no-gemini", action="store_true",

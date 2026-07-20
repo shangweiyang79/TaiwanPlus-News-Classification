@@ -202,7 +202,12 @@ def make_client():
     if not api_key:
         sys.exit("ERROR: GEMINI_API_KEY not found in environment or .env")
     from google import genai
-    return genai.Client(api_key=api_key)
+    from google.genai import types
+    # Per-request timeout (ms): without it a single hung socket blocks the whole
+    # ThreadPoolExecutor run forever (the retry ladder only fires on *caught*
+    # exceptions, never on a silent socket stall). 60s fails fast → retry path.
+    return genai.Client(api_key=api_key,
+                        http_options=types.HttpOptions(timeout=60_000))
 
 
 def classify_one(client, model: str, fewshot: str, text: str,
@@ -248,10 +253,10 @@ def classify_one(client, model: str, fewshot: str, text: str,
             )
         except Exception as e:  # noqa: BLE001 — retry any transient API/parse error
             last_err = e
-            msg = str(e).lower()
+            msg = (str(e) + " " + type(e).__name__).lower()
             transient = any(k in msg for k in ("429", "resource", "exhaust",
                                                "unavailable", "503", "500",
-                                               "deadline", "timeout"))
+                                               "deadline", "timeout", "timed out"))
             if attempt < max_retries - 1 and transient:
                 time.sleep(min(2 ** attempt, 30))  # 1,2,4,8,16,30s cap
                 continue
@@ -322,9 +327,9 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--input", type=Path, default=DEFAULT_TEST,
                    help=f"input CSV (default: {DEFAULT_TEST})")
-    p.add_argument("--model", default="gemini-2.5-flash",
-                   help="Gemini model id (default: gemini-2.5-flash; "
-                        "try gemini-2.5-flash-lite for lower cost)")
+    p.add_argument("--model", default="gemini-3.5-flash",
+                   help="Gemini model id (default: gemini-3.5-flash; "
+                        "gemini-2.5-flash is retired for new API keys)")
     p.add_argument("--shots", type=int, default=3,
                    help="few-shot examples per class from train.csv (default: 3, 0=zero-shot)")
     p.add_argument("--workers", type=int, default=8,

@@ -121,7 +121,7 @@ def main() -> None:
                         "('all' to examine every row; default: International Relations)")
     p.add_argument("--threshold", type=float, default=0.85,
                    help="min Gemini confidence to override a label (default: 0.85)")
-    p.add_argument("--model", default="gemini-2.5-flash")
+    p.add_argument("--model", default="gemini-3.5-flash")
     p.add_argument("--shots", type=int, default=5)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--gemini-cache", type=Path, default=None,
