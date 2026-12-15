@@ -46,7 +46,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
 from build_shorts_dataset import norm_key  # noqa: E402  — same title-join key
-from gemini_classify import generate_json, make_client  # noqa: E402
+from gemini_classify import DEFAULT_MODEL, generate_json, make_client  # noqa: E402
 
 SHORTS_CSV = PROJECT_ROOT / "data" / "shorts" / "shorts_all.csv"
 BITE_XLSX = PROJECT_ROOT / "data" / "BITE Reels (IG, 2026).xlsx"
@@ -774,7 +774,7 @@ def main() -> None:
                    help="only judge Shorts published on/after this date. Use for new "
                         "months the reference list never covered, e.g. --since 2026-06-01")
     p.add_argument("--until", default=None, help="only judge Shorts published before this date")
-    p.add_argument("--model", default="gemini-3.5-flash")
+    p.add_argument("--model", default=DEFAULT_MODEL)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--gold-out", type=Path, default=GOLD_CSV)
     p.add_argument("--out", type=Path, default=OUT_CSV)

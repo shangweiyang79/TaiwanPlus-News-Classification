@@ -57,6 +57,17 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
+# Model and thinking level for every Gemini call in this repo (classification,
+# cascade, Shorts, BITE REEL all go through generate_json below).
+# 2026-12-15: gemini-4-hydrogen at thinking "low". On the human-verified sets it
+# ties gemini-3.6-flash (horizontal 0.8075 vs 0.8075, Shorts 0.931 vs 0.937, within
+# the ~3% nondeterminism floor); its default thinking ("high") scored lower
+# (0.7956) and ran ~50% slower, so the level is pinned rather than left to default.
+# GEMINI_THINKING_LEVEL="" sends no thinking config (needed for older models
+# that reject thinking_level).
+DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
+THINKING_LEVEL = os.environ.get("GEMINI_THINKING_LEVEL", "low").strip() or None
+
 DEFAULT_TEST = PROJECT_ROOT / "data" / "splits" / "test.csv"
 DEFAULT_TRAIN = PROJECT_ROOT / "data" / "splits" / "train.csv"
 OUT_DIR = PROJECT_ROOT / "results" / "gemini"
@@ -210,6 +221,15 @@ def make_client():
                         http_options=types.HttpOptions(timeout=60_000))
 
 
+def with_thinking(config):
+    """`config` with THINKING_LEVEL applied, unless the caller already set one."""
+    if not THINKING_LEVEL or getattr(config, "thinking_config", None) is not None:
+        return config
+    from google.genai import types
+    return config.model_copy(update={
+        "thinking_config": types.ThinkingConfig(thinking_level=THINKING_LEVEL)})
+
+
 def generate_json(client, model: str, prompt: str, config,
                   max_retries: int = 5) -> dict:
     """
@@ -221,6 +241,7 @@ def generate_json(client, model: str, prompt: str, config,
     """
     import json
 
+    config = with_thinking(config)
     last_err = None
     for attempt in range(max_retries):
         try:
@@ -358,8 +379,9 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--input", type=Path, default=DEFAULT_TEST,
                    help=f"input CSV (default: {DEFAULT_TEST})")
-    p.add_argument("--model", default="gemini-3.5-flash",
-                   help="Gemini model id (default: gemini-3.5-flash; "
+    p.add_argument("--model", default=DEFAULT_MODEL,
+                   help=f"Gemini model id (default: {DEFAULT_MODEL}, thinking "
+                        f"{THINKING_LEVEL or 'off'} via GEMINI_THINKING_LEVEL; "
                         "gemini-2.5-flash is retired for new API keys)")
     p.add_argument("--shots", type=int, default=3,
                    help="few-shot examples per class from train.csv (default: 3, 0=zero-shot)")
