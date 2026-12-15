@@ -181,9 +181,11 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install transformers google-genai python-dotenv scikit-learn pandas tqdm
 echo "GEMINI_API_KEY=your_key" > .env        # gitignored
 
-# Gemini model: scripts default to `gemini-3.5-flash` (override with --model).
-# Note: `gemini-2.5-flash` is retired for newly-created API keys (returns 404
-# "no longer available to new users") — use a current model such as 3.5-flash.
+# Gemini model: scripts default to `gemini-4-hydrogen` with thinking level
+# `low` (override with --model / GEMINI_MODEL and GEMINI_THINKING_LEVEL; set the
+# level to "" for models that reject it). On the human-verified sets Hydrogen
+# low ties gemini-3.6-flash (0.8075 vs 0.8075 horizontal, 0.931 vs 0.937 Shorts)
+# while its default "high" thinking scored lower (0.7956) and ran ~50% slower.
 
 # Production cascade on any CSV with video_title + Tag columns
 python scripts/classify_cascade.py --input data/sample_news.csv
