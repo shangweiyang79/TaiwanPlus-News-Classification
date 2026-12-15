@@ -1,0 +1,36 @@
+# The build context is uploaded to Cloud Build in full, so keep it small and
+# keep secrets out of it. The workbook alone is 26 MB and the image never reads
+# it — in the container the Shorts list arrives via --shorts-export from GCS.
+
+.git
+.gitignore
+__pycache__
+**/__pycache__
+*.pyc
+.venv
+venv
+
+.env
+*.key
+*.pem
+
+# Data: only data/splits/train.csv is copied in (few-shot source), and the
+# Dockerfile names it explicitly, so exclude the rest of the tree.
+data/*
+!data/splits
+data/splits/*
+!data/splits/train.csv
+
+results/
+notebooks/
+*.ipynb
+*.xlsx
+*.xls
+
+# Everything under models/ except the 9-class DistilBERT the job actually loads.
+models/*
+!models/improved_model_distilbert
+
+presentations/
+docs/
+*.md

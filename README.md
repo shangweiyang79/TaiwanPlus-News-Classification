@@ -181,6 +181,10 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install transformers google-genai python-dotenv scikit-learn pandas tqdm
 echo "GEMINI_API_KEY=your_key" > .env        # gitignored
 
+# Gemini model: scripts default to `gemini-3.5-flash` (override with --model).
+# Note: `gemini-2.5-flash` is retired for newly-created API keys (returns 404
+# "no longer available to new users") — use a current model such as 3.5-flash.
+
 # Production cascade on any CSV with video_title + Tag columns
 python scripts/classify_cascade.py --input data/sample_news.csv
 python scripts/classify_cascade.py --input data/sample_news.csv --no-gemini   # offline only
@@ -195,7 +199,7 @@ Training runs in Google Colab (GPU) — see `news_classification_model.ipynb`.
 
 ## 9. Tech stack
 
-`DistilBERT` (Hugging Face Transformers) · custom `WeightedTrainer` (balanced class weights, label smoothing) · `Gemini 2.5 Flash` (few-shot, structured output) · `scikit-learn` · `pandas` · Google Colab (training) · CPU/local (inference).
+`DistilBERT` (Hugging Face Transformers) · custom `WeightedTrainer` (balanced class weights, label smoothing) · `Gemini 3.5 Flash` (few-shot, structured output) · `scikit-learn` · `pandas` · Google Colab (training) · CPU/local (inference).
 
 ---
 

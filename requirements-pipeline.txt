@@ -1,0 +1,24 @@
+# Runtime deps for the Cloud Run Job image (Dockerfile).
+# Pinned to what the 2026-07 verification run actually used — an unpinned
+# transformers or torch can change tokenisation or kernel behaviour and move the
+# labels without anything else in the repo changing.
+#
+# Local development installs the same set plus the notebook/eval extras; see
+# CLAUDE.md "Dependencies".
+
+torch==2.12.0                 # CPU wheel comes from the extra index in the Dockerfile
+transformers==5.9.0
+scikit-learn==1.8.0           # only for label_encoder.pkl unpickling
+joblib==1.5.3
+numpy==2.4.1
+pandas==2.3.3
+
+google-genai==1.59.0
+google-cloud-bigquery==3.40.0
+google-cloud-storage==3.8.0
+db-dtypes==1.5.0              # BigQuery DATE/TIME -> pandas
+pyarrow==23.0.0               # load_table_from_dataframe
+
+openpyxl==3.1.5               # workbook `shorts` sheet (local runs only)
+tqdm==4.67.3
+python-dotenv==1.2.1

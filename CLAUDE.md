@@ -65,6 +65,11 @@ pip install scikit-learn pandas numpy matplotlib seaborn evaluate imbalanced-lea
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install transformers google-genai python-dotenv scikit-learn pandas tqdm openpyxl
 # Gemini needs GEMINI_API_KEY in .env (gitignored)
+# Gemini model: scripts default to `gemini-3.5-flash` (--model to override).
+#   `gemini-2.5-flash` is retired for newly-created API keys — it 404s with
+#   "no longer available to new users", so all Gemini rows come back as ERROR.
+#   The client sets a 60s per-request timeout so one hung socket can't wedge
+#   the whole ThreadPoolExecutor run (see scripts/gemini_classify.py:make_client).
 ```
 
 ## Architecture

@@ -82,10 +82,28 @@ def load_model():
     return tok, model, le, torch
 
 
-def predict(df: pd.DataFrame) -> pd.DataFrame:
+def resolve_texts(df: pd.DataFrame, text_col: str | None = None) -> list[str]:
+    """
+    Model input for each row.
+
+    Default: `combined_text(video_title, Tag)` — the training-time recipe.
+    `text_col`: use that column verbatim, for inputs whose text was assembled
+    upstream (e.g. Shorts, where Tag is empty and the signal has to be rebuilt
+    from title hashtags + description — see build_shorts_dataset.py). Such a
+    column is already cleaned, so re-running clean_title/clean_tag would be wrong.
+    """
+    if text_col:
+        if text_col not in df.columns:
+            raise KeyError(f"--text-col {text_col!r} not in input "
+                           f"(columns: {', '.join(df.columns)})")
+        return df[text_col].fillna("").astype(str).tolist()
+    return [combined_text(getattr(r, "video_title", None), getattr(r, "Tag", None))
+            for r in df.itertuples(index=False)]
+
+
+def predict(df: pd.DataFrame, text_col: str | None = None) -> pd.DataFrame:
     tok, model, le, torch = load_model()
-    texts = [combined_text(getattr(r, "video_title", None), getattr(r, "Tag", None))
-             for r in df.itertuples(index=False)]
+    texts = resolve_texts(df, text_col)
 
     preds, confs, top3 = [], [], []
     try:
@@ -121,6 +139,9 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--input", type=Path, default=DEFAULT_INPUT)
     p.add_argument("--out", type=Path, default=None)
+    p.add_argument("--text-col", default=None,
+                   help="use this pre-assembled column as model input instead of "
+                        "video_title + Tag (e.g. text_desc for Shorts)")
     args = p.parse_args()
 
     if not MODEL_DIR.exists():
@@ -130,12 +151,14 @@ def main() -> None:
 
     df = pd.read_csv(args.input)
     print(f"Loaded {len(df)} rows from {args.input.name}")
-    out = predict(df)
+    out = predict(df, text_col=args.text_col)
+    if args.text_col:
+        print(f"Input text column: {args.text_col}")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_path = args.out or OUT_DIR / f"{args.input.stem}_distilbert.csv"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out.to_csv(out_path, index=False)
+    out.to_csv(out_path, index=False, encoding="utf-8-sig")  # BOM so Excel (zh-TW) reads UTF-8
     print(f"Saved: {out_path}")
 
     if "target_category" in out.columns:

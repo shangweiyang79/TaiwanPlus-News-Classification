@@ -1,0 +1,52 @@
+# What `gcloud builds submit` uploads as the build context.
+#
+# THIS FILE IS LOAD-BEARING. Without it gcloud falls back to .gitignore, which
+# excludes `models/` and `data/splits/` — correctly, since those are large and
+# proprietary and must never be committed. But the image needs both, so the
+# build fails at `COPY models/improved_model_distilbert/` with "file not found
+# in build context", which reads like a Dockerfile bug and is not one.
+#
+# Docker's own .dockerignore still applies inside the build; this only controls
+# what leaves the machine.
+
+.git
+.gitignore
+
+# ---- Secrets: never upload ----
+.env
+*.key
+*.pem
+
+# ---- Proprietary data ----
+# The workbook is 26 MB and the image never reads it (in the container the
+# Shorts list arrives from GCS via --shorts-export).
+*.xlsx
+*.bak.xlsx
+data/*
+results/
+scripts/diagnosis_output/
+
+# ...except the few-shot source, which is where the Gemini prompt's examples
+# come from. Re-included explicitly because `data/*` above excluded it.
+!data/splits
+data/splits/*
+!data/splits/train.csv
+
+# models/ is deliberately NOT excluded — the DistilBERT weights are baked into
+# the image. That is 257 MB of upload per build; builds are rare enough that
+# this is cheaper than fetching the weights on every Job execution.
+
+# ---- Junk ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+*.ipynb
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+presentations/
