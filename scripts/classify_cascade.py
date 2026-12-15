@@ -55,6 +55,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
 from distilbert_infer import predict as distilbert_predict  # noqa: E402
 from gemini_classify import (  # noqa: E402
+    DEFAULT_MODEL,
     DEFAULT_TRAIN, build_fewshot_block, make_client, run as gemini_run,
 )
 from configs.category_mapping_v2 import to_display_label  # type: ignore  # noqa: E402
@@ -70,7 +71,7 @@ def main() -> None:
     p.add_argument("--threshold", type=float, default=0.80,
                    help="route rows below this DistilBERT confidence to Gemini "
                         "(default 0.80 = best accuracy; 0.70 = cheaper)")
-    p.add_argument("--model", default="gemini-3.5-flash")
+    p.add_argument("--model", default=DEFAULT_MODEL)
     p.add_argument("--shots", type=int, default=5)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--no-gemini", action="store_true",

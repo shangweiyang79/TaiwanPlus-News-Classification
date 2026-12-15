@@ -37,6 +37,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
 from gemini_classify import (  # noqa: E402
+    DEFAULT_MODEL,
     DEFAULT_TRAIN,
     build_fewshot_block,
     make_client,
@@ -229,7 +230,7 @@ def main() -> None:
     p.add_argument("--distilbert", type=Path, default=DB_DIR / "shorts_distilbert_desc.csv",
                    help="DistilBERT predictions used for stratification + suggestions")
     p.add_argument("--n", type=int, default=120, help="rows to label (default: 120)")
-    p.add_argument("--model", default="gemini-3.5-flash")
+    p.add_argument("--model", default=DEFAULT_MODEL)
     p.add_argument("--shots", type=int, default=5)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--skip-gemini", action="store_true",

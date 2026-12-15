@@ -80,7 +80,7 @@ def main() -> None:
     p.add_argument("--xlsx", type=Path, default=XLSX)
     p.add_argument("--sheet", default=SHEET)
     p.add_argument("--threshold", type=float, default=0.80)
-    p.add_argument("--model", default="gemini-3.5-flash")
+    p.add_argument("--model", default=os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen"))
     p.add_argument("--shots", type=int, default=5)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--no-gemini", action="store_true")

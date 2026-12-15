@@ -158,7 +158,10 @@ def weights_fingerprint() -> str:
 #                   label. Change either and the output changes.
 #   shorts_gemini   Gemini alone; DistilBERT is not in this path at all.
 def _gemini_tag() -> str:
-    return f"{os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash')}-{GEMINI_SHOTS}shot"
+    # e.g. gemini-4-hydrogen-low-5shot. The thinking level changes the output
+    # (Hydrogen high vs low: 0.7956 vs 0.8075), so it is part of the identity.
+    level = f"-{GEMINI_THINKING_LEVEL}" if GEMINI_THINKING_LEVEL else ""
+    return f"{GEMINI_MODEL}{level}-{GEMINI_SHOTS}shot"
 
 
 def model_version_for(source: str) -> str:
@@ -179,7 +182,12 @@ def _default_model_version() -> str:
 
 # --- classification routing ----------------------------------------------
 CASCADE_THRESHOLD = 0.80   # below this, the cascade escalates to Gemini
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+# Same env vars and defaults as scripts/gemini_classify.py, which applies them
+# to every call. Until 2026-12-15 this said gemini-3.5-flash, which Google
+# retired on 2026-10-08 and silently served as gemini-3.6-flash — so rows from
+# the 2026-10 and 2026-11 runs carry a model_version naming 3.5-flash.
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
+GEMINI_THINKING_LEVEL = os.environ.get("GEMINI_THINKING_LEVEL", "low").strip() or None
 GEMINI_SHOTS = 5
 GEMINI_WORKERS = 8
 
