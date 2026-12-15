@@ -75,6 +75,12 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--no-gemini", action="store_true",
                    help="DistilBERT only (no API calls) — for offline / cost-free runs")
+    p.add_argument("--text-col", default=None,
+                   help="use this pre-assembled column as model input for BOTH stages "
+                        "instead of video_title + Tag (e.g. text_desc for Shorts)")
+    p.add_argument("--input-desc", default=None,
+                   help="how to describe the input in the Gemini prompt "
+                        "(default: 'title + tags')")
     args = p.parse_args()
 
     if not args.input.exists():
@@ -85,7 +91,7 @@ def main() -> None:
 
     # --- Stage 1: DistilBERT (local) -------------------------------------
     t0 = time.time()
-    df = distilbert_predict(df)  # adds predicted_category, confidence_score, top_3_predictions
+    df = distilbert_predict(df, text_col=args.text_col)  # adds predicted_category, confidence_score, top_3_predictions
     print(f"DistilBERT scored {len(df)} rows in {time.time()-t0:.0f}s "
           f"(mean conf {df['confidence_score'].mean():.3f})")
 
@@ -110,7 +116,9 @@ def main() -> None:
         fewshot = build_fewshot_block(DEFAULT_TRAIN, args.shots)
         client = make_client()
         t1 = time.time()
-        gem = gemini_run(subset, client, args.model, fewshot, args.workers)
+        gem = gemini_run(subset, client, args.model, fewshot, args.workers,
+                         text_col=args.text_col,
+                         input_desc=args.input_desc or "title + tags")
         print(f"Gemini scored {n_route} rows in {time.time()-t1:.0f}s")
         df.loc[df["routed_to_gemini"], "gemini_category"] = gem["gemini_category"].values
 
@@ -122,7 +130,7 @@ def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_path = args.out or OUT_DIR / f"{args.input.stem}_cascade.csv"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out_path, index=False)
+    df.to_csv(out_path, index=False, encoding="utf-8-sig")  # BOM so Excel (zh-TW) reads UTF-8
     print(f"\nSaved: {out_path}")
 
     # --- Summary ---------------------------------------------------------

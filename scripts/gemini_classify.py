@@ -210,13 +210,45 @@ def make_client():
                         http_options=types.HttpOptions(timeout=60_000))
 
 
+def generate_json(client, model: str, prompt: str, config,
+                  max_retries: int = 5) -> dict:
+    """
+    One structured-JSON call with exponential-backoff retry on transient errors.
+
+    Task-agnostic so other Gemini callers (e.g. detect_bite_reel.py) reuse this
+    retry ladder instead of re-deriving it. Raises the last exception if every
+    attempt fails — callers decide what an unrecoverable row looks like.
+    """
+    import json
+
+    last_err = None
+    for attempt in range(max_retries):
+        try:
+            resp = client.models.generate_content(
+                model=model, contents=prompt, config=config,
+            )
+            return json.loads(resp.text)
+        except Exception as e:  # noqa: BLE001 — retry any transient API/parse error
+            last_err = e
+            msg = (str(e) + " " + type(e).__name__).lower()
+            transient = any(k in msg for k in ("429", "resource", "exhaust",
+                                               "unavailable", "503", "500",
+                                               "deadline", "timeout", "timed out"))
+            if attempt < max_retries - 1 and transient:
+                time.sleep(min(2 ** attempt, 30))  # 1,2,4,8,16,30s cap
+                continue
+            break
+    raise last_err  # type: ignore[misc]
+
+
 def classify_one(client, model: str, fewshot: str, text: str,
-                 max_retries: int = 5) -> Classification:
+                 max_retries: int = 5,
+                 input_desc: str = "title + tags") -> Classification:
     """Single classification with exponential-backoff retry on transient errors."""
     from google.genai import types
 
     prompt = (
-        f"{fewshot}\nClassify this news item (title + tags):\n\n\"{text}\"\n\n"
+        f"{fewshot}\nClassify this news item ({input_desc}):\n\n\"{text}\"\n\n"
         "Which single category best fits, per the rules?"
     )
     config = types.GenerateContentConfig(
@@ -234,41 +266,39 @@ def classify_one(client, model: str, fewshot: str, text: str,
         },
     )
 
-    last_err = None
-    for attempt in range(max_retries):
-        try:
-            resp = client.models.generate_content(
-                model=model, contents=prompt, config=config,
-            )
-            import json
-            data = json.loads(resp.text)
-            cat = data.get("category", "")
-            if cat not in CLASSES:
-                # Defensive: snap to closest valid label by substring, else flag
-                cat = next((c for c in CLASSES if c.lower() in str(cat).lower()), "UNKNOWN")
-            return Classification(
-                category=cat,
-                confidence=float(data.get("confidence", 0.0) or 0.0),
-                reasoning=str(data.get("reasoning", "")),
-            )
-        except Exception as e:  # noqa: BLE001 — retry any transient API/parse error
-            last_err = e
-            msg = (str(e) + " " + type(e).__name__).lower()
-            transient = any(k in msg for k in ("429", "resource", "exhaust",
-                                               "unavailable", "503", "500",
-                                               "deadline", "timeout", "timed out"))
-            if attempt < max_retries - 1 and transient:
-                time.sleep(min(2 ** attempt, 30))  # 1,2,4,8,16,30s cap
-                continue
-            break
-    return Classification(category="ERROR", confidence=0.0,
-                          reasoning=f"{type(last_err).__name__}: {last_err}")
+    try:
+        data = generate_json(client, model, prompt, config, max_retries)
+    except Exception as e:  # noqa: BLE001
+        return Classification(category="ERROR", confidence=0.0,
+                              reasoning=f"{type(e).__name__}: {e}")
+
+    cat = data.get("category", "")
+    if cat not in CLASSES:
+        # Defensive: snap to closest valid label by substring, else flag
+        cat = next((c for c in CLASSES if c.lower() in str(cat).lower()), "UNKNOWN")
+    return Classification(
+        category=cat,
+        confidence=float(data.get("confidence", 0.0) or 0.0),
+        reasoning=str(data.get("reasoning", "")),
+    )
+
+
+def resolve_texts(df: pd.DataFrame, text_col: str | None = None) -> list[str]:
+    """Prompt text per row: `video_title + Tag` by default, or a pre-assembled
+    column (see distilbert_infer.resolve_texts for the rationale)."""
+    if text_col:
+        if text_col not in df.columns:
+            raise KeyError(f"--text-col {text_col!r} not in input "
+                           f"(columns: {', '.join(df.columns)})")
+        return df[text_col].fillna("").astype(str).tolist()
+    return [combined_text(r.video_title, getattr(r, "Tag", None))
+            for r in df.itertuples(index=False)]
 
 
 def run(df: pd.DataFrame, client, model: str, fewshot: str,
-        workers: int) -> pd.DataFrame:
-    texts = [combined_text(r.video_title, getattr(r, "Tag", None))
-             for r in df.itertuples(index=False)]
+        workers: int, text_col: str | None = None,
+        input_desc: str = "title + tags") -> pd.DataFrame:
+    texts = resolve_texts(df, text_col)
     n = len(texts)
     results: list[Classification | None] = [None] * n
 
@@ -279,7 +309,8 @@ def run(df: pd.DataFrame, client, model: str, fewshot: str,
         bar = None
 
     def work(i: int):
-        return i, classify_one(client, model, fewshot, texts[i])
+        return i, classify_one(client, model, fewshot, texts[i],
+                               input_desc=input_desc)
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         futures = [ex.submit(work, i) for i in range(n)]
@@ -338,6 +369,12 @@ def main() -> None:
                    help="only classify first N rows (cheap smoke test)")
     p.add_argument("--out", type=Path, default=None,
                    help="output predictions CSV (default: results/gemini/<name>_gemini.csv)")
+    p.add_argument("--text-col", default=None,
+                   help="use this pre-assembled column as prompt text instead of "
+                        "video_title + Tag (e.g. text_desc for Shorts)")
+    p.add_argument("--input-desc", default=None,
+                   help="how to describe the input in the prompt "
+                        "(default: 'title + tags')")
     args = p.parse_args()
 
     if not args.input.exists():
@@ -357,7 +394,9 @@ def main() -> None:
 
     client = make_client()
     t0 = time.time()
-    out = run(df, client, args.model, fewshot, args.workers)
+    out = run(df, client, args.model, fewshot, args.workers,
+              text_col=args.text_col,
+              input_desc=args.input_desc or "title + tags")
     dt = time.time() - t0
     print(f"\nClassified {len(out)} rows in {dt:.0f}s "
           f"({len(out) / dt:.1f} rows/s, {args.workers} workers)")
@@ -365,7 +404,9 @@ def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_path = args.out or OUT_DIR / f"{args.input.stem}_gemini.csv"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out.to_csv(out_path, index=False)
+    # utf-8-sig: without the BOM Excel on a zh-TW system reads these as cp950 and
+    # every non-ASCII title comes out as mojibake.
+    out.to_csv(out_path, index=False, encoding="utf-8-sig")
     print(f"Saved predictions: {out_path}")
 
     evaluate(out)
