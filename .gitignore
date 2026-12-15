@@ -41,3 +41,9 @@ Thumbs.db
 .claude/
 
 AGENTS.md
+
+# ---- Internal ops docs (repo is public) ----
+# Deployment details, runbook and seed data stay local: they carry the GCP
+# project, service account and internal resource names.
+deploy/
+walkthrough.md
