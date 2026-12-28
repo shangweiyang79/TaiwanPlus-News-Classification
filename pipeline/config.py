@@ -55,6 +55,9 @@ PROGRAM_TABLE = os.environ.get("BQ_PROGRAM_TABLE", "video_program")
 PROGRAM_OVERRIDE_TABLE = os.environ.get("BQ_PROGRAM_OVERRIDE_TABLE",
                                         "video_program_override")
 
+# Every category a video is substantially about (1-3 per video) — see topics.py.
+TOPICS_TABLE = os.environ.get("BQ_TOPICS_TABLE", "video_news_topics")
+
 # Every Short ever listed in the workbook's `shorts` sheet, refreshed monthly
 # from the workbook (yt_shorts_bq.py). It lags — the month being run is usually
 # not in it yet — so a fresher list is unioned in on top: the weekly API pull
@@ -78,6 +81,9 @@ def target_ref() -> str:
 
 def program_ref() -> str:
     return f"{GCP_PROJECT}.{BQ_DATASET}.{PROGRAM_TABLE}"
+
+def topics_ref() -> str:
+    return f"{GCP_PROJECT}.{BQ_DATASET}.{TOPICS_TABLE}"
 
 def program_override_ref() -> str:
     return f"{GCP_PROJECT}.{BQ_DATASET}.{PROGRAM_OVERRIDE_TABLE}"

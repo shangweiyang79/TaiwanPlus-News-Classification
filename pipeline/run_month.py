@@ -13,6 +13,10 @@ The `video_program` dimension is refreshed first and separately. It covers all
 three channels including the bulletins the classifier excludes, so it is what
 program-level performance analysis reads — see pipeline/build_program_dim.py.
 
+Last, once every month's labels are written, the related topics (`video_news_topics`)
+are filled in for any classified video that has none — see pipeline/topics.py. If that
+step fails the labels stand and the run exits non-zero, so the failure alert fires.
+
 Safe to re-run: rows already in the output table are left alone unless
 `--overwrite` is passed, so a repeat run only fills in what was missing.
 `--only-missing` makes that cheap (skips classified rows before any model or
@@ -35,7 +39,7 @@ import time
 from pathlib import Path
 
 from . import (bq_inputs, build_program_dim, classify, config as C, enrich,
-               extract, load, storage)
+               extract, load, storage, topics)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -55,6 +59,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "news-classify-program-weekly trigger so the retention index "
                         "(YouTube_data.v_retention_index) can classify the current "
                         "month's videos before the 5th.")
+    p.add_argument("--topics-only", action="store_true",
+                   help="only fill in missing related topics (video_news_topics), then "
+                        "exit. Covers every month; --month is not used.")
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument("--from-bq", action="store_true",
                      help="read titles/tags/descriptions and the Shorts list from "
@@ -105,6 +112,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="no paid API calls (DistilBERT only; Shorts left unlabelled)")
     p.add_argument("--no-bite-reel", action="store_true",
                    help="skip the bite_reel video pass (the expensive part of Shorts)")
+    p.add_argument("--no-topics", action="store_true",
+                   help="skip the related-topics step (also skipped by --no-gemini)")
     p.add_argument("--no-program-dim", action="store_true",
                    help="skip refreshing the video_program dimension. That step is "
                         "independent of classification (all three channels, no "
@@ -166,6 +175,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Done in {time.time() - t0:.0f}s.")
         return 0
 
+    if args.topics_only:
+        code = run_topics(args)
+        print(f"\nDone in {time.time() - t0:.0f}s.")
+        return code
+
     print(f"=== monthly classification run: {args.month} ===")
     print(f"    model_version: {C.MODEL_VERSION}")
     if args.dry_run:
@@ -195,8 +209,22 @@ def main(argv: list[str] | None = None) -> int:
     run_one(args.month, args, yt_exports, shorts_export, known_shorts,
             only_missing=args.only_missing)
 
+    code = 0 if args.no_topics or args.no_gemini else run_topics(args)
     print(f"\nDone in {time.time() - t0:.0f}s.")
-    return 0
+    return code
+
+
+def run_topics(args) -> int:
+    """0, or 1 on any failure: the labels are already written, so report, don't raise."""
+    print()
+    try:
+        topics.run(project=args.project, model=args.model, workers=args.workers,
+                   dry_run=args.dry_run)
+        return 0
+    except Exception as e:  # noqa: BLE001 — whatever broke, the labels above stand
+        print(f"ERROR: related topics failed ({type(e).__name__}: {e}). The primary "
+              "labels are written; the next run fills in the missing topics.")
+        return 1
 
 
 def run_one(month: str, args, yt_exports, shorts_export, known_shorts: set[str],

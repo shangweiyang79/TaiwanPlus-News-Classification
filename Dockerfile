@@ -46,6 +46,7 @@ RUN python -c "import pipeline.run_month, pipeline.storage" \
  && python -m pipeline.test_enrich \
  && python -m pipeline.test_program \
  && python -m pipeline.test_bq_inputs \
+ && python -m pipeline.test_topics \
  && python -c "\
 from pathlib import Path; import joblib; \
 le = joblib.load('models/improved_model_distilbert/label_encoder.pkl'); \
