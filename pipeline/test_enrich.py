@@ -31,6 +31,15 @@ NEWSCASTS = [
     "China's Comment Causes Stir in India ⏰ Aug. 20, 2025｜TaiwanPlus News",
     # curly apostrophe in the show name
     "Competing With TSMC for Resources, What’s Up Taiwan –News at 10:00, Jun. 27, 2024",
+    # hand-typed slugs from 2026-09 on (invented headlines, real date spellings):
+    # comma missing, space missing or misplaced, doubled period, date in front
+    "Minister Opens Trade Forum – Sept. 21 2026｜TaiwanPlus News",
+    "Minister Opens Trade Forum – Sept.16 2026｜TaiwanPlus News",
+    "Minister Opens Trade Forum – Sept .28 2026｜TaiwanPlus News",
+    "Minister Opens Trade Forum – Sept .2, 2026｜TaiwanPlus News",
+    "Minister Opens Trade Forum – Oct..2, 2026｜TaiwanPlus News",
+    "Minister Opens Trade Forum - Dec.13, 2026 | TaiwanPlus News",
+    "Aug 7, 2026 - Minister Opens Trade Forum｜TaiwanPlus News",
 ]
 
 # Ordinary clips and branded shows — must be CLASSIFIED. Zoom In Zoom Out,
@@ -50,6 +59,10 @@ CLASSIFIABLE = [
     "Unions Hold May 1 Labor Day Protest in Taipei｜TaiwanPlus News",
     "Taiwan Speaker Han Kuo-yu Decides Legislature To Open Feb. 20｜TaiwanPlus News",
     "Donors Cut Funding to U.N. Relief Agency in Gaza Over Oct. 7 Claims｜TaiwanPlus News",
+    # month + year is not a broadcast date: "2026" must not read as day 20, year 26
+    "Taiwan To Hold Local Elections in Nov. 2026｜TaiwanPlus News",
+    "Local Elections Set for November 2026",
+    "New Fare Rules Start on July 7｜TaiwanPlus News",
     # "Mayoral" must not read as the month May
     "DPP Nominates Three Candidates for 2026 Mayoral Races｜TaiwanPlus News",
     "Taiwan's Olympic Matches for August 4: Golf and Badminton Gold Up for Grabs",

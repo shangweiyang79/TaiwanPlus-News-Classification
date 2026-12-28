@@ -229,9 +229,19 @@ NEWSCAST_TIMESTAMP_RE = re.compile(r"(\d{1,2}:\d{2}|\b\d{4}\b)\s*,?\s*" + _MONTH
 # date inside a headline — "Kick Off June 1", "Oct. 7 Attacks", "May 1 Labor
 # Day" — is a story about a date, not a bulletin for one. Without this guard the
 # filter dropped 38 real news clips.
+#
+# The slug is typed by hand, and from 2026-09 it drifted: `Sept. 21 2026`,
+# `Sept.16 2026`, `Sept .28 2026`, `Oct..2, 2026`. Requiring the comma let 27
+# bulletins into the label table before anyone noticed. A year without a comma
+# must be a spaced `20xx`, so that `Nov. 2026` is not read as day 20, year 26.
+_DAY = r"[\s.]+\d{1,2}"
+_YEAR = r"(?:\s*,\s*\d{2,4}|\s+20\d\d)"
 NEWSCAST_DATE_RE = re.compile(
-    r"(?P<sep>[–\-—,:]|[^\x00-\x7f｜|])?\s*" + _MONTH +
-    r"\.?\s+\d{1,2}(?P<yr>\s*,\s*\d{2,4})?\s*$", re.I)
+    r"(?P<sep>[–\-—,:]|[^\x00-\x7f｜|])?\s*" + _MONTH + _DAY +
+    r"(?P<yr>" + _YEAR + r")?\s*$", re.I)
+# The same slug in front: `Aug 7, 2026 - Headline`. Year and dash both required.
+NEWSCAST_LEAD_DATE_RE = re.compile(
+    r"^\s*" + _MONTH + _DAY + _YEAR + r"\s*[–\-—]", re.I)
 NEWSCAST_DATE_TAIL = 26  # chars of the (de-suffixed) title the date must sit in
 
 BRAND_SUFFIX_RE = re.compile(r"[｜|]\s*TaiwanPlus News\s*$", re.I)

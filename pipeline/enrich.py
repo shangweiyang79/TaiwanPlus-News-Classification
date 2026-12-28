@@ -26,6 +26,8 @@ from build_shorts_dataset import (  # noqa: E402
 def has_broadcast_date(title: str) -> bool:
     """A date acting as a bulletin's broadcast slug, not a date inside a headline."""
     core = C.BRAND_SUFFIX_RE.sub("", title).strip()
+    if C.NEWSCAST_LEAD_DATE_RE.search(core):
+        return True
     tail = core[-C.NEWSCAST_DATE_TAIL:] if len(core) > C.NEWSCAST_DATE_TAIL else core
     m = C.NEWSCAST_DATE_RE.search(tail)
     return bool(m and (m.group("yr") or m.group("sep")))
