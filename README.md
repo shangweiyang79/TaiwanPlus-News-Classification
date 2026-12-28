@@ -137,6 +137,8 @@ Gemini is more accurate but paid + higher-latency; DistilBERT is free + instant 
 | Gemini few-shot | 0.81 | — |
 | **Cascade (τ = 0.80)** | **0.81** | **0.81** |
 
+**Related topics** — many of those errors come from stories that belong to two classes. [`pipeline/topics.py`](pipeline/topics.py) therefore stores every topic a video is substantially about (1–3) next to the single primary label, using Gemini on the title, tags and description. The first prompt scored 0.72 precision on 40 held-out videos and was not shipped. After settling the topic definitions with the editor, a second blind set of 40 new videos scored **0.85 precision / 0.85 recall**; the primary label alone reaches 0.45 recall on the same videos.
+
 **Confusion matrix** — the residual errors are *structural*, not random. They concentrate in the **geopolitical cluster** (International / US / China / Military), which reflects genuine real-world category overlap rather than a model defect:
 
 ![Confusion matrix](results/figures/confusion_cascade.png)
